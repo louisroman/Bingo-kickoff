@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo Kick Off 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --grad-start: #5ec6d0;
+    --grad-mid: #2e9fbf;
+    --grad-end: #1a6fa0;
+    --cell-bg: #ffffff;
+    --cell-checked: #0e4d7a;
+    --cell-checked-text: #ffffff;
+    --text-dark: #0e3d5c;
+    --title-color: #0b4a6f;
+    --shadow: 0 8px 32px rgba(14, 77, 122, 0.18);
+    --cell-radius: 0px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, #e0f4f7 0%, #b8dce6 30%, var(--grad-start) 60%, var(--grad-end) 100%);
+    font-family: 'DM Sans', sans-serif;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  /* Entry screen */
+  #entry-screen {
+    text-align: center;
+    animation: fadeIn 0.6s ease;
+  }
+
+  #entry-screen h1 {
+    font-family: 'Dela Gothic One', cursive;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    color: var(--title-color);
+    margin-bottom: 8px;
+    text-shadow: 0 2px 12px rgba(14,77,122,0.12);
+  }
+
+  #entry-screen p {
+    color: var(--text-dark);
+    font-size: 1.1rem;
+    margin-bottom: 28px;
+    opacity: 0.8;
+  }
+
+  .card-select-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    gap: 10px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .card-select-btn {
+    background: rgba(255,255,255,0.85);
+    border: 2px solid rgba(14,77,122,0.15);
+    border-radius: 12px;
+    padding: 12px 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(4px);
+  }
+
+  .card-select-btn:hover {
+    background: var(--cell-checked);
+    color: #fff;
+    border-color: var(--cell-checked);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(14,77,122,0.25);
+  }
+
+  /* Bingo card screen */
+  #bingo-screen {
+    display: none;
+    width: 100%;
+    max-width: 540px;
+    animation: slideUp 0.5s ease;
+  }
+
+  .bingo-header {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .bingo-header h1 {
+    font-family: 'Dela Gothic One', cursive;
+    font-size: clamp(1.6rem, 5vw, 2.8rem);
+    color: var(--title-color);
+    text-shadow: 0 2px 12px rgba(14,77,122,0.1);
+    line-height: 1.1;
+  }
+
+  .bingo-header .card-id {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(14,61,92,0.55);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .bingo-card {
+    background: linear-gradient(180deg, var(--grad-start), var(--grad-end));
+    border-radius: 18px;
+    padding: 6px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .bingo-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .bingo-cell {
+    background: var(--cell-bg);
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px;
+    font-size: clamp(0.6rem, 2.2vw, 0.82rem);
+    font-weight: 600;
+    color: var(--text-dark);
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: var(--cell-radius);
+    line-height: 1.25;
+    word-break: break-word;
+    hyphens: auto;
+    overflow: hidden;
+  }
+
+  .bingo-cell:hover:not(.checked) {
+    background: rgba(255,255,255,0.8);
+    transform: scale(1.03);
+  }
+
+  .bingo-cell.checked {
+    background: var(--cell-checked);
+    color: var(--cell-checked-text);
+    transform: scale(0.97);
+  }
+
+  .bingo-cell.checked::after {
+    content: '✓';
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-size: 0.7rem;
+    opacity: 0.6;
+  }
+
+  /* Bingo win animation */
+  .bingo-cell.win-cell {
+    animation: winPulse 0.6s ease infinite alternate;
+    background: #f0b429 !important;
+    color: #1a1a1a !important;
+  }
+
+  @keyframes winPulse {
+    from { transform: scale(0.97); }
+    to { transform: scale(1.04); box-shadow: 0 0 20px rgba(240, 180, 41, 0.5); }
+  }
+
+  .win-banner {
+    display: none;
+    text-align: center;
+    margin-top: 20px;
+    animation: bounceIn 0.6s ease;
+  }
+
+  .win-banner.show {
+    display: block;
+  }
+
+  .win-banner h2 {
+    font-family: 'Dela Gothic One', cursive;
+    font-size: 2.4rem;
+    color: #f0b429;
+    text-shadow: 0 2px 15px rgba(240,180,41,0.4);
+    letter-spacing: 2px;
+  }
+
+  .win-banner p {
+    color: rgba(255,255,255,0.8);
+    margin-top: 4px;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.35);
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+    backdrop-filter: blur(4px);
+  }
+
+  .btn:hover {
+    background: rgba(255,255,255,0.35);
+    transform: translateY(-1px);
+  }
+
+  /* Confetti */
+  .confetti-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+    overflow: hidden;
+  }
+
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    top: -10px;
+    opacity: 0;
+    animation: confettiFall 3s ease-in forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes bounceIn {
+    0% { opacity: 0; transform: scale(0.5); }
+    60% { transform: scale(1.1); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    .bingo-grid { gap: 3px; }
+    .bingo-card { padding: 4px; border-radius: 14px; }
+    .bingo-cell { padding: 4px; font-size: 0.58rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="entry-screen">
+  <h1>Bingo Kick Off 2026</h1>
+  <p>Choisis ta grille pour commencer 🎯</p>
+  <div class="card-select-grid" id="cardSelectGrid"></div>
+</div>
+
+<div id="bingo-screen">
+  <div class="bingo-header">
+    <h1>Bingo Kick Off 2026</h1>
+    <div class="card-id" id="cardIdLabel"></div>
+  </div>
+  <div class="bingo-card">
+    <div class="bingo-grid" id="bingoGrid"></div>
+  </div>
+  <div class="win-banner" id="winBanner">
+    <h2>🎉 BINGO ! 🎉</h2>
+    <p>Tu as complété une ligne !</p>
+  </div>
+  <div class="btn-row">
+    <button class="btn" onclick="resetCard()">🔄 Réinitialiser</button>
+    <button class="btn" onclick="goBack()">← Changer de grille</button>
+  </div>
+</div>
+
+<div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+// ===== ALL 30 BINGO CARDS =====
+const cards = {
+  "001": [
+    "Marina coupe la parole à Yann", "+5 IA de Yann", "Turnover", "ATM",
+    "Yann a des notes / il en fait référence / il ne les suit pas", "Diagramme ésotérique de JM", "EMY", "Benoit met de la musique pendant un blanc",
+    "Une ref au TB Ski de Yann", "Farah parle de Nabil", "Marina parle du train mais pas du train", "VTC",
+    "EBITDA", "Meanings", "30 min de retard à la fin", "Une rime - support/fort"
+  ],
+  "002": [
+    "Marina parle du train mais pas du train", "Farah parle de Nabil", "Thomas fait rire", "Dubai",
+    "Yann remercie des équipes mais pas toutes", "Marina coupe la parole à Yann", "BFC", "Benoit met de la musique pendant un blanc",
+    "Une ref au TB Ski de Yann", "Abu Dhabi", "JM, 7 mots d'anglais", "ATM",
+    "Meanings", "SaaS", "VTC", "Turnover"
+  ],
+  "003": [
+    "Marina parle du train mais pas du train", "JM, 7 mots d'anglais", "EBITDA", "Une rime - support/fort",
+    "Yann a des notes / il en fait référence / il ne les suit pas", "VTC", "Bastien parle", "Une ref au TB Ski de Yann",
+    "Cezara", "Turnover", "Thomas fait rire", "Métaphore qui dure trop longtemps",
+    "ATM", "Quentin S pose une question", "Dubai", "Abu Dhabi"
+  ],
+  "004": [
+    "Quentin S pose une question", "Yann, Yannick et Xav parlent de train", "Une rime - support/fort", "Diagramme ésotérique de JM",
+    "Meanings", "Dubai", "Une ref au TB Ski de Yann", "30 min de retard à la fin",
+    "EBITDA", "Thomas fait rire", "\"je récupère la parole\" - Marina, avec le geste", "Yann remercie des équipes mais pas toutes",
+    "EMY", "SaaS", "Marina coupe la parole à Yann", "Singapour"
+  ],
+  "005": [
+    "Diagramme ésotérique de JM", "30 min de retard à la fin", "Quentin S pose une question", "\"C'est vous\"",
+    "Une ref au TB Ski de Yann", "Abu Dhabi", "VTC", "BFC",
+    "Marina parle du train mais pas du train", "Métaphore qui dure trop longtemps", "\"je récupère la parole\" - Marina, avec le geste", "Farah parle de Nabil",
+    "+5 IA de Yann", "Singapour", "Cezara", "SaaS"
+  ],
+  "006": [
+    "Diagramme ésotérique de JM", "+5 IA de Yann", "Une rime - support/fort", "Marina coupe la parole à Yann",
+    "Yann remercie des équipes mais pas toutes", "3 personnes parlent de Lior", "ATM", "Yann a des notes / il en fait référence / il ne les suit pas",
+    "Singapour", "Farah parle de Nabil", "Abu Dhabi", "VTC",
+    "Marina parle du train mais pas du train", "Dubai", "EBITDA", "\"C'est vous\""
+  ],
+  "007": [
+    "SaaS", "3 personnes parlent de Lior", "EMY", "Meanings",
+    "Une rime - support/fort", "Singapour", "VTC", "Yann, Yannick et Xav parlent de train",
+    "Marina parle du train mais pas du train", "Farah parle de Nabil", "Amine commence à parler sans micro, on lui passe mi-phrase", "Yann a des notes / il en fait référence / il ne les suit pas",
+    "Turnover", "ATM", "Cezara", "Benoit met de la musique pendant un blanc"
+  ],
+  "008": [
+    "SaaS", "Marina coupe la parole à Yann", "BFC", "Yann a des notes / il en fait référence / il ne les suit pas",
+    "Benoit met de la musique pendant un blanc", "\"C'est vous\"", "3 personnes parlent de Lior", "Quentin S pose une question",
+    "\"je récupère la parole\" - Marina, avec le geste", "Une ref au TB Ski de Yann", "Yann remercie des équipes mais pas toutes", "Diagramme ésotérique de JM",
+    "Thomas fait rire", "30 min de retard à la fin", "Une rime - support/fort", "JM, 7 mots d'anglais"
+  ],
+  "009": [
+    "BFC", "Yann remercie des équipes mais pas toutes", "Thomas fait rire", "Bastien parle",
+    "Yann a des notes / il en fait référence / il ne les suit pas", "Dubai", "Meanings", "\"je récupère la parole\" - Marina, avec le geste",
+    "Une ref au TB Ski de Yann", "Cezara", "Diagramme ésotérique de JM", "ATM",
+    "30 min de retard à la fin", "JM, 7 mots d'anglais", "Marina coupe la parole à Yann", "EBITDA"
+  ],
+  "010": [
+    "Quentin S pose une question", "EMY", "Meanings", "+5 IA de Yann",
+    "Farah parle de Nabil", "3 personnes parlent de Lior", "Une rime - support/fort", "Thomas fait rire",
+    "Amine commence à parler sans micro, on lui passe mi-phrase", "Abu Dhabi", "Une ref au TB Ski de Yann", "\"je récupère la parole\" - Marina, avec le geste",
+    "Turnover", "\"C'est vous\"", "Dubai", "Singapour"
+  ],
+  "011": [
+    "+5 IA de Yann", "Métaphore qui dure trop longtemps", "Yann remercie des équipes mais pas toutes", "Yann a des notes / il en fait référence / il ne les suit pas",
+    "\"je récupère la parole\" - Marina, avec le geste", "Marina coupe la parole à Yann", "ATM", "EBITDA",
+    "BFC", "Une rime - support/fort", "Diagramme ésotérique de JM", "Amine commence à parler sans micro, on lui passe mi-phrase",
+    "VTC", "Marina parle du train mais pas du train", "Dubai", "SaaS"
+  ],
+  "012": [
+    "Farah parle de Nabil", "EBITDA", "Amine commence à parler sans micro, on lui passe mi-phrase", "Abu Dhabi",
+    "Dubai", "Bastien parle", "+5 IA de Yann", "Une ref au TB Ski de Yann",
+    "Benoit met de la musique pendant un blanc", "Yann a des notes / il en fait référence / il ne les suit pas", "ATM", "Cezara",
+    "Métaphore qui dure trop longtemps", "Marina parle du train mais pas du train", "\"je récupère la parole\" - Marina, avec le geste", "Singapour"
+  ],
+  "013": [
+    "Marina parle du train mais pas du train", "Bastien parle", "Dubai", "Singapour",
+    "BFC", "30 min de retard à la fin", "ATM", "3 personnes parlent de Lior",
+    "Yann a des notes / il en fait référence / il ne les suit pas", "Thomas fait rire", "SaaS", "EBITDA",
+    "Marina coupe la parole à Yann", "Yann remercie des équipes mais pas toutes", "Meanings", "Farah parle de Nabil"
+  ],
+  "014": [
+    "Bastien parle", "Singapour", "30 min de retard à la fin", "Une rime - support/fort",
+    "Cezara", "Yann remercie des équipes mais pas toutes", "3 personnes parlent de Lior", "Dubai",
+    "Marina parle du train mais pas du train", "JM, 7 mots d'anglais", "Benoit met de la musique pendant un blanc", "EBITDA",
+    "Abu Dhabi", "Turnover", "Métaphore qui dure trop longtemps", "\"C'est vous\""
+  ],
+  "015": [
+    "Amine commence à parler sans micro, on lui passe mi-phrase", "BFC", "Diagramme ésotérique de JM", "Farah parle de Nabil",
+    "+5 IA de Yann", "JM, 7 mots d'anglais", "Quentin S pose une question", "Dubai",
+    "Une rime - support/fort", "\"je récupère la parole\" - Marina, avec le geste", "EBITDA", "Yann, Yannick et Xav parlent de train",
+    "ATM", "30 min de retard à la fin", "Meanings", "Une ref au TB Ski de Yann"
+  ],
+  "016": [
+    "\"je récupère la parole\" - Marina, avec le geste", "Cezara", "EBITDA", "Abu Dhabi",
+    "SaaS", "Thomas fait rire", "Quentin S pose une question", "Métaphore qui dure trop longtemps",
+    "VTC", "Une rime - support/fort", "Marina parle du train mais pas du train", "Yann, Yannick et Xav parlent de train",
+    "Turnover", "Singapour", "Dubai", "JM, 7 mots d'anglais"
+  ],
+  "017": [
+    "Diagramme ésotérique de JM", "Yann, Yannick et Xav parlent de train", "EBITDA", "30 min de retard à la fin",
+    "ATM", "Yann a des notes / il en fait référence / il ne les suit pas", "Singapour", "SaaS",
+    "Yann remercie des équipes mais pas toutes", "Meanings", "+5 IA de Yann", "Amine commence à parler sans micro, on lui passe mi-phrase",
+    "BFC", "Bastien parle", "Une rime - support/fort", "\"C'est vous\""
+  ],
+  "018": [
+    "+5 IA de Yann", "Cezara", "\"C'est vous\"", "30 min de retard à la fin",
+    "Marina parle du train mais pas du train", "Dubai", "EBITDA", "Yann remercie des équipes mais pas toutes",
+    "Marina coupe la parole à Yann", "EMY", "JM, 7 mots d'anglais", "Quentin S pose une question",
+    "Diagramme ésotérique de JM", "Meanings", "Yann, Yannick et Xav parlent de train", "Benoit met de la musique pendant un blanc"
+  ],
+  "019": [
+    "Abu Dhabi", "Thomas fait rire", "Benoit met de la musique pendant un blanc", "Bastien parle",
+    "Singapour", "3 personnes parlent de Lior", "Cezara", "BFC",
+    "Yann, Yannick et Xav parlent de train", "Une rime - support/fort", "30 min de retard à la fin", "Dubai",
+    "Yann remercie des équipes mais pas toutes", "EMY", "JM, 7 mots d'anglais", "Turnover"
+  ],
+  "020": [
+    "Abu Dhabi", "VTC", "Meanings", "Dubai",
+    "EBITDA", "\"C'est vous\"", "Farah parle de Nabil", "EMY",
+    "Amine commence à parler sans micro, on lui passe mi-phrase", "Une ref au TB Ski de Yann", "Diagramme ésotérique de JM", "+5 IA de Yann",
+    "Singapour", "Métaphore qui dure trop longtemps", "Yann a des notes / il en fait référence / il ne les suit pas", "Turnover"
+  ],
+  "021": [
+    "Meanings", "Une rime - support/fort", "EMY", "EBITDA",
+    "Amine commence à parler sans micro, on lui passe mi-phrase", "Yann, Yannick et Xav parlent de train", "Marina coupe la parole à Yann", "JM, 7 mots d'anglais",
+    "Diagramme ésotérique de JM", "Quentin S pose une question", "30 min de retard à la fin", "Thomas fait rire",
+    "\"je récupère la parole\" - Marina, avec le geste", "Turnover", "ATM", "3 personnes parlent de Lior"
+  ],
+  "022": [
+    "Cezara", "Yann, Yannick et Xav parlent de train", "30 min de retard à la fin", "\"C'est vous\"",
+    "EMY", "Bastien parle", "Diagramme ésotérique de JM", "Farah parle de Nabil",
+    "+5 IA de Yann", "SaaS", "BFC", "Marina parle du train mais pas du train",
+    "\"je récupère la parole\" - Marina, avec le geste", "Thomas fait rire", "Métaphore qui dure trop longtemps", "Marina coupe la parole à Yann"
+  ],
+  "023": [
+    "Bastien parle", "Benoit met de la musique pendant un blanc", "\"C'est vous\"", "Turnover",
+    "Farah parle de Nabil", "3 personnes parlent de Lior", "Meanings", "SaaS",
+    "JM, 7 mots d'anglais", "Marina parle du train mais pas du train", "BFC", "Quentin S pose une question",
+    "Yann a des notes / il en fait référence / il ne les suit pas", "Cezara", "VTC", "Une rime - support/fort"
+  ],
+  "024": [
+    "Abu Dhabi", "JM, 7 mots d'anglais", "Métaphore qui dure trop longtemps", "+5 IA de Yann",
+    "VTC", "Turnover", "Benoit met de la musique pendant un blanc", "EBITDA",
+    "EMY", "Yann, Yannick et Xav parlent de train", "Singapour", "Quentin S pose une question",
+    "Diagramme ésotérique de JM", "30 min de retard à la fin", "Amine commence à parler sans micro, on lui passe mi-phrase", "Dubai"
+  ],
+  "025": [
+    "Yann, Yannick et Xav parlent de train", "JM, 7 mots d'anglais", "Dubai", "Turnover",
+    "Quentin S pose une question", "30 min de retard à la fin", "Cezara", "Une rime - support/fort",
+    "3 personnes parlent de Lior", "BFC", "\"C'est vous\"", "Bastien parle",
+    "SaaS", "Une ref au TB Ski de Yann", "Benoit met de la musique pendant un blanc", "Thomas fait rire"
+  ],
+  "026": [
+    "\"C'est vous\"", "Yann remercie des équipes mais pas toutes", "Amine commence à parler sans micro, on lui passe mi-phrase", "Bastien parle",
+    "Marina parle du train mais pas du train", "Abu Dhabi", "Cezara", "SaaS",
+    "\"je récupère la parole\" - Marina, avec le geste", "Meanings", "Yann, Yannick et Xav parlent de train", "Benoit met de la musique pendant un blanc",
+    "30 min de retard à la fin", "Thomas fait rire", "VTC", "Farah parle de Nabil"
+  ],
+  "027": [
+    "Amine commence à parler sans micro, on lui passe mi-phrase", "SaaS", "Diagramme ésotérique de JM", "Turnover",
+    "VTC", "Quentin S pose une question", "Dubai", "Une rime - support/fort",
+    "\"C'est vous\"", "\"je récupère la parole\" - Marina, avec le geste", "Singapour", "Meanings",
+    "30 min de retard à la fin", "Une ref au TB Ski de Yann", "Métaphore qui dure trop longtemps", "JM, 7 mots d'anglais"
+  ],
+  "028": [
+    "Benoit met de la musique pendant un blanc", "SaaS", "Marina coupe la parole à Yann", "Farah parle de Nabil",
+    "Yann a des notes / il en fait référence / il ne les suit pas", "Turnover", "Abu Dhabi", "VTC",
+    "Thomas fait rire", "Yann, Yannick et Xav parlent de train", "Métaphore qui dure trop longtemps", "Meanings",
+    "Quentin S pose une question", "\"C'est vous\"", "Une ref au TB Ski de Yann", "EBITDA"
+  ],
+  "029": [
+    "Benoit met de la musique pendant un blanc", "VTC", "Thomas fait rire", "+5 IA de Yann",
+    "Métaphore qui dure trop longtemps", "Turnover", "\"C'est vous\"", "Une rime - support/fort",
+    "30 min de retard à la fin", "Yann a des notes / il en fait référence / il ne les suit pas", "Amine commence à parler sans micro, on lui passe mi-phrase", "\"je récupère la parole\" - Marina, avec le geste",
+    "Cezara", "3 personnes parlent de Lior", "Dubai", "Une ref au TB Ski de Yann"
+  ],
+  "030": [
+    "Amine commence à parler sans micro, on lui passe mi-phrase", "EMY", "\"je récupère la parole\" - Marina, avec le geste", "Abu Dhabi",
+    "EBITDA", "Quentin S pose une question", "Meanings", "ATM",
+    "Turnover", "SaaS", "Benoit met de la musique pendant un blanc", "Une ref au TB Ski de Yann",
+    "Marina coupe la parole à Yann", "Diagramme ésotérique de JM", "Dubai", "Yann remercie des équipes mais pas toutes"
+  ]
+};
+
+let currentCard = null;
+let checkedCells = new Set();
+let hasWon = false;
+
+// Win lines for a 4x4 grid
+const winLines = [
+  // Rows
+  [0,1,2,3], [4,5,6,7], [8,9,10,11], [12,13,14,15],
+  // Columns
+  [0,4,8,12], [1,5,9,13], [2,6,10,14], [3,7,11,15],
+  // Diagonals
+  [0,5,10,15], [3,6,9,12]
+];
+
+// Build entry screen
+function buildEntryScreen() {
+  const grid = document.getElementById('cardSelectGrid');
+  grid.innerHTML = '';
+  Object.keys(cards).forEach(id => {
+    const btn = document.createElement('button');
+    btn.className = 'card-select-btn';
+    btn.textContent = id;
+    btn.onclick = () => showCard(id);
+    grid.appendChild(btn);
+  });
+}
+
+// Check URL param
+function checkUrlParam() {
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+  if (id && cards[id]) {
+    showCard(id);
+  }
+}
+
+function showCard(id) {
+  currentCard = id;
+  checkedCells = new Set();
+  hasWon = false;
+
+  document.getElementById('entry-screen').style.display = 'none';
+  document.getElementById('bingo-screen').style.display = 'block';
+  document.getElementById('bingo-screen').style.animation = 'none';
+  requestAnimationFrame(() => {
+    document.getElementById('bingo-screen').style.animation = 'slideUp 0.5s ease';
+  });
+  document.getElementById('cardIdLabel').textContent = `Grille #${id}`;
+  document.getElementById('winBanner').classList.remove('show');
+
+  // Update URL without reload
+  try {
+    const url = new URL(window.location);
+    url.searchParams.set('id', id);
+    history.replaceState(null, '', url);
+  } catch(e) { /* iframe context */ }
+
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('bingoGrid');
+  grid.innerHTML = '';
+  const items = cards[currentCard];
+
+  items.forEach((text, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'bingo-cell';
+    cell.textContent = text;
+    cell.dataset.index = i;
+    if (checkedCells.has(i)) cell.classList.add('checked');
+    cell.onclick = () => toggleCell(i, cell);
+    grid.appendChild(cell);
+  });
+}
+
+function toggleCell(index, cellEl) {
+  if (checkedCells.has(index)) {
+    checkedCells.delete(index);
+    cellEl.classList.remove('checked');
+    cellEl.classList.remove('win-cell');
+    // Re-check win state
+    hasWon = false;
+    document.getElementById('winBanner').classList.remove('show');
+    document.querySelectorAll('.bingo-cell').forEach(c => c.classList.remove('win-cell'));
+    checkWin();
+  } else {
+    checkedCells.add(index);
+    cellEl.classList.add('checked');
+    cellEl.style.animation = 'none';
+    requestAnimationFrame(() => { cellEl.style.animation = ''; });
+    checkWin();
+  }
+}
+
+function checkWin() {
+  for (const line of winLines) {
+    if (line.every(i => checkedCells.has(i))) {
+      if (!hasWon) {
+        hasWon = true;
+        document.getElementById('winBanner').classList.add('show');
+        launchConfetti();
+      }
+      // Highlight winning cells
+      line.forEach(i => {
+        const cell = document.querySelector(`.bingo-cell[data-index="${i}"]`);
+        if (cell) cell.classList.add('win-cell');
+      });
+    }
+  }
+}
+
+function resetCard() {
+  checkedCells = new Set();
+  hasWon = false;
+  document.getElementById('winBanner').classList.remove('show');
+  renderGrid();
+}
+
+function goBack() {
+  document.getElementById('bingo-screen').style.display = 'none';
+  document.getElementById('entry-screen').style.display = 'block';
+  try {
+    const url = new URL(window.location);
+    url.searchParams.delete('id');
+    history.replaceState(null, '', url);
+  } catch(e) { /* iframe context */ }
+}
+
+function launchConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const colors = ['#f0b429', '#0e4d7a', '#5ec6d0', '#ff6b6b', '#fff', '#2e9fbf', '#ffd93d'];
+  for (let i = 0; i < 60; i++) {
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.left = Math.random() * 100 + '%';
+    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.animationDelay = Math.random() * 1.5 + 's';
+    confetti.style.animationDuration = (2 + Math.random() * 2) + 's';
+    confetti.style.width = (6 + Math.random() * 10) + 'px';
+    confetti.style.height = (6 + Math.random() * 10) + 'px';
+    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+    container.appendChild(confetti);
+  }
+  setTimeout(() => { container.innerHTML = ''; }, 4000);
+}
+
+// Init
+buildEntryScreen();
+checkUrlParam();
+</script>
+</body>
+</html>
